@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タスクボード</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <h1>タスクボード</h1>
+  </header>
+
+  <main class="board">
+    <!-- data-status の値でどのリストかを判別する -->
+    <section class="list" data-status="todo">
+      <h2 class="list-title">未着手 <span class="count"></span></h2>
+      <div class="cards"></div>
+      <button class="add-button" type="button">+ カードを追加</button>
+    </section>
+
+    <section class="list" data-status="doing">
+      <h2 class="list-title">進行中 <span class="count"></span></h2>
+      <div class="cards"></div>
+      <button class="add-button" type="button">+ カードを追加</button>
+    </section>
+
+    <section class="list" data-status="done">
+      <h2 class="list-title">完了 <span class="count"></span></h2>
+      <div class="cards"></div>
+      <button class="add-button" type="button">+ カードを追加</button>
+    </section>
+  </main>
+
+  <!-- カードの追加・編集に使う入力画面 -->
+  <dialog id="card-dialog" class="dialog">
+    <form id="card-form">
+      <h2 id="dialog-title">カードを追加</h2>
+
+      <label>
+        タイトル <span class="required">必須</span>
+        <input type="text" id="input-title" required maxlength="100">
+      </label>
+
+      <label>
+        説明文
+        <textarea id="input-description" rows="4"></textarea>
+      </label>
+
+      <div class="row">
+        <label>
+          優先度
+          <select id="input-priority">
+            <option value="">なし</option>
+            <option value="high">高</option>
+            <option value="medium">中</option>
+            <option value="low">低</option>
+          </select>
+        </label>
+
+        <label>
+          期限
+          <input type="date" id="input-due">
+        </label>
+      </div>
+
+      <div class="dialog-buttons">
+        <button type="button" id="delete-button" class="danger">削除</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-button">キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
