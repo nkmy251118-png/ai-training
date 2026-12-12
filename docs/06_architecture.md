@@ -5,15 +5,36 @@
 ---
 
 ## 1. 構成図
+
+### 1.1 完成版（普段使うとき）
+React をビルドしてできたファイルを Spring Boot から配信する。ブラウザで開くのは `http://localhost:8080` だけになる。
+
 ```mermaid
 flowchart LR
     subgraph PC["自分のパソコン"]
         direction LR
-        FE["フロントエンド<br>ブラウザ（Google Chrome）<br>HTML / CSS / JavaScript"]
-        BE["バックエンド<br>APIサーバー<br>Node.js + Express"]
+        FE["フロントエンド<br>ブラウザ（Google Chrome）<br>React（ビルド済みのファイル）"]
+        BE["バックエンド<br>APIサーバー<br>Java + Spring Boot"]
         DB[("DB<br>PostgreSQL")]
-        FE <-->|"HTTP（JSON）<br>http://localhost:3000"| BE
-        BE <-->|"SQL<br>DB接続用ユーザーで接続"| DB
+        FE <-->|"HTTP（JSON）<br>http://localhost:8080"| BE
+        BE <-->|"SQL（JDBC）<br>DB接続用ユーザーで接続"| DB
+    end
+```
+
+### 1.2 開発中
+画面の変更をすぐ確かめられるよう、Vite の開発サーバーと Spring Boot を両方起動する。ブラウザで開くのは `http://localhost:5173` で、`/api` へのアクセスは Vite が Spring Boot に転送する（proxy）。
+
+```mermaid
+flowchart LR
+    subgraph PC["自分のパソコン"]
+        direction LR
+        BR["ブラウザ<br>（Google Chrome）"]
+        VITE["Vite 開発サーバー<br>http://localhost:5173<br>React の画面を配信"]
+        BE["バックエンド<br>Spring Boot<br>http://localhost:8080"]
+        DB[("DB<br>PostgreSQL")]
+        BR <-->|"画面"| VITE
+        VITE <-->|"/api を転送"| BE
+        BE <-->|"SQL（JDBC）"| DB
     end
 ```
 
@@ -21,36 +42,79 @@ flowchart LR
 | 層 | 役割 |
 |---|---|
 | フロントエンド | 画面を表示する。利用者の操作を受け取り、APIを呼び出す。APIから受け取った結果で画面を更新する |
-| バックエンド | フロントエンドのファイル（HTML / CSS / JavaScript）を配信する。APIとして依頼を受け付け、入力内容をチェックし、DBを読み書きする |
+| バックエンド | APIとして依頼を受け付け、入力内容をチェックし、DBを読み書きする。完成版では、ビルドしたフロントエンドのファイルも配信する |
 | DB | リストとカードのデータを保存する |
 
-- フロントエンドのファイルもバックエンドから配信する。画面とAPIが同じアドレス（`http://localhost:3000`）になるため、ブラウザの制限（CORS）の設定は不要になる
+- 完成版では、画面とAPIが同じアドレス（`http://localhost:8080`）になる。開発中も Vite の proxy を通すため、ブラウザから見ると同じアドレスになる。どちらの場合も、ブラウザの制限（CORS）の設定は不要である
 - ブラウザから直接DBには接続しない。DBの接続情報（パスワードなど）をブラウザに渡さないためである
 
-## 3. 技術スタック
-| 層 | 技術 | 用途 |
-|---|---|---|
-| フロントエンド | HTML / CSS / JavaScript | 画面の構造・見た目・動作 |
-| バックエンド | Node.js（LTS版） | サーバーでJavaScriptを動かす |
-| バックエンド | Express | APIとファイル配信 |
-| バックエンド | pg | Node.jsからPostgreSQLに接続する |
-| バックエンド | dotenv | `.env` から接続情報を読み込む |
-| DB | PostgreSQL | データの保存 |
+### 2.1 バックエンドの中の分け方
+バックエンドは、役割ごとに次の3つに分ける。
 
-- フロントエンドはライブラリやフレームワークを使わない（第1版と同じ）
-- バックエンドは、フロントエンドと同じ JavaScript で書ける Node.js を使う。学ぶ言語を増やさず、3層構造の理解に集中するためである
-- バックエンドのライブラリは上の3つに限る
+| 部品 | 役割 |
+|---|---|
+| Controller | URLとメソッド（GET / POST など）を受け付け、リクエストのJSONを受け取り、レスポンスを返す。入力チェック（Bean Validation）もここで行う |
+| Service | 処理の手順をまとめる。例：カードを移動するときに、移動元と移動先のリストの並び順を振り直す。複数のSQLを1つのトランザクションにまとめる |
+| Repository | SQLを書き、DBを読み書きする |
+
+## 3. 技術スタック
+| 層 | 技術 | 用途・選んだ理由 |
+|---|---|---|
+| フロントエンド | React | 画面の部品（リスト、カード、入力画面）を作る |
+| フロントエンド | TypeScript | APIでやり取りするデータの型を書き、項目名の間違いに早く気づけるようにする |
+| フロントエンド | Vite | React の開発サーバーとビルドに使う |
+| フロントエンド | Node.js（LTS版）・npm | Vite を動かすためだけに使う。アプリの実行には使わない |
+| バックエンド | Java（LTS版） | バックエンドのプログラミング言語 |
+| バックエンド | Spring Boot（Spring Web） | APIとファイルの配信 |
+| バックエンド | Spring JDBC（JdbcClient） | SQLを書いてDBを読み書きする |
+| バックエンド | Bean Validation | バックエンドでの入力チェック |
+| バックエンド | Flyway | テーブルの作成と初期データの登録を、SQLファイルで管理する |
+| バックエンド | PostgreSQL JDBC ドライバ | Java から PostgreSQL に接続する |
+| バックエンド | Maven（Maven Wrapper） | ライブラリの管理とビルド。`./mvnw` で動くため、Maven のインストールは不要 |
+| バックエンド | JUnit 5・MockMvc | APIのテスト（spring-boot-starter-test に含まれる） |
+| DB | PostgreSQL | データの保存。バックアップは `pg_dump` で取る |
+
+- バージョンは、実装を始めるときに最新の安定版（Java と Node.js は LTS 版）を確認して決め、README.md に書く。2026年12月時点の目安は Java 25、Spring Boot 4系
+- フロントエンドは、上の表以外のライブラリを使わない。APIの呼び出しは標準の `fetch`、ドラッグ&ドロップは HTML5 標準の機能、見た目は普通の CSS で作る。プロトタイプ（`prototype/`）の処理をそのまま持ち込めるようにするためである
+- DBの読み書きには JPA（Hibernate）を使わず、Spring JDBC でSQLを自分で書く。SQLによる登録・取得・更新・削除を学ぶという目的（[要件定義書](../REQUIREMENTS.md)の「1.1 背景・目的」）に合わせるためである
+- 今回使わないもの：Next.js、JPA / Hibernate、Lombok、Redux などの状態管理ライブラリ、axios、UI部品のライブラリ
+
+### 3.1 設定
+| 項目 | 方法 |
+|---|---|
+| DBの接続情報 | `backend/.env` に書き、`application.properties` の `spring.config.import=optional:file:.env[.properties]` で読み込む。`.env` はGitに含めず、ひな形として `.env.example` を用意する |
+| 接続を受け付ける範囲 | `server.address=127.0.0.1` で、自分のパソコンからの接続だけを受け付ける |
+| 開発中の転送 | `frontend/vite.config.ts` で、`/api` へのアクセスを `http://localhost:8080` に転送する |
 
 ## 4. ファイル構成
 ```
-├── public/                              フロントエンド
-│   ├── index.html                       画面の構造
-│   ├── style.css                        見た目
-│   └── script.js                        動作・APIの呼び出し
-├── server.js                            バックエンド（API）
-├── db/
-│   ├── schema.sql                       テーブルの作成
-│   └── seed.sql                         初期データ（リスト3件）
+├── frontend/                            フロントエンド（React + Vite）
+│   ├── src/
+│   │   ├── main.tsx                     起動処理
+│   │   ├── App.tsx                      ボード画面全体
+│   │   ├── components/                  画面の部品（リスト、カード、入力画面）
+│   │   ├── api.ts                       APIの呼び出し
+│   │   ├── types.ts                     APIでやり取りするデータの型
+│   │   └── App.css                      見た目
+│   ├── index.html
+│   ├── vite.config.ts                   Vite の設定（/api の転送など）
+│   └── package.json                     使うライブラリの一覧
+├── backend/                             バックエンド（Spring Boot）
+│   ├── src/main/java/.../taskboard/
+│   │   ├── controller/                  Controller（APIの受け付け）
+│   │   ├── service/                     Service（処理の手順）
+│   │   ├── repository/                  Repository（SQL）
+│   │   └── dto/                         リクエスト・レスポンスの形
+│   ├── src/main/resources/
+│   │   ├── application.properties       設定
+│   │   └── db/migration/                Flyway のSQL
+│   │       ├── V1__create_tables.sql    テーブルの作成
+│   │       └── V2__insert_lists.sql     初期データ（リスト3件）
+│   ├── src/test/java/                   テスト
+│   ├── .env.example                     DB接続情報のひな形
+│   ├── mvnw                             Maven Wrapper
+│   └── pom.xml                          使うライブラリの一覧
+├── prototype/                           画面イメージの認識合わせに使ったモック
 ├── docs/                                設計資料
 │   ├── 01_functional-requirements.md    機能要件
 │   ├── 02_non-functional-requirements.md 非機能要件
@@ -58,20 +122,29 @@ flowchart LR
 │   ├── 04_database-design.md            DB設計
 │   ├── 05_api-design.md                 API設計
 │   └── 06_architecture.md               システム構成・技術スタック（本書）
-├── .env.example                         DB接続情報のひな形
 ├── .gitignore                           Gitに含めないファイルの一覧
-├── package.json                         使うライブラリの一覧
 ├── README.md                            アプリの説明・起動方法・バックアップ手順
 └── REQUIREMENTS.md                      要件定義書
 ```
 
 ## 5. 起動の流れ（概要）
-1. PostgreSQL を起動する
-2. DBとDB接続用ユーザーを作り、`db/schema.sql` と `db/seed.sql` を実行する
-3. `.env.example` をコピーして `.env` を作り、接続情報を書く
-4. `npm install` でライブラリを入れる
-5. `npm start` でサーバーを起動する
-6. Chromeで `http://localhost:3000` を開く
+### 5.1 はじめの準備（1回だけ）
+1. Java（LTS版）、Node.js（LTS版）、PostgreSQL をインストールする
+2. PostgreSQL を起動し、DBとDB接続用ユーザーを作る
+3. `backend/.env.example` をコピーして `backend/.env` を作り、接続情報を書く
+4. `frontend/` で `npm install` を実行し、ライブラリを入れる
+
+テーブルの作成と初期データの登録は、Spring Boot の起動時に Flyway が自動で行う。
+
+### 5.2 普段使うとき（完成版）
+1. `frontend/` で `npm run build` を実行し、できたファイルを Spring Boot から配信できる場所に置く（置き方は実装のときに決め、README.md に書く）
+2. `backend/` で `./mvnw spring-boot:run` を実行し、サーバーを起動する
+3. Chromeで `http://localhost:8080` を開く
+
+### 5.3 開発中
+1. `backend/` で `./mvnw spring-boot:run` を実行する
+2. `frontend/` で `npm run dev` を実行する
+3. Chromeで `http://localhost:5173` を開く
 
 詳しい手順は、実装に合わせて README.md に書く。
 
@@ -82,13 +155,13 @@ APIの詳細は [API設計](05_api-design.md)、メッセージ（M-xx）は [�
 ```mermaid
 sequenceDiagram
     actor U as 利用者
-    participant FE as フロントエンド<br>（ブラウザ）
-    participant BE as バックエンド<br>（APIサーバー）
+    participant FE as フロントエンド<br>（React）
+    participant BE as バックエンド<br>（Spring Boot）
     participant DB as DB<br>（PostgreSQL）
 
     U->>FE: 画面を開く
     FE->>BE: GET /api/lists
-    BE->>DB: SELECT（リストとカードを結合して取得）
+    BE->>DB: SELECT（リストとカードを取得）
     DB-->>BE: リストとカードの一覧
     BE-->>FE: 200 リストとカード（JSON）
     FE-->>U: ボードを表示する
@@ -103,8 +176,8 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor U as 利用者
-    participant FE as フロントエンド<br>（ブラウザ）
-    participant BE as バックエンド<br>（APIサーバー）
+    participant FE as フロントエンド<br>（React）
+    participant BE as バックエンド<br>（Spring Boot）
     participant DB as DB<br>（PostgreSQL）
 
     U->>FE: 入力して「保存」を押す
@@ -114,6 +187,8 @@ sequenceDiagram
     BE->>DB: INSERT
     DB-->>BE: 登録したカード
     BE-->>FE: 201 登録したカード（JSON）
+    FE->>BE: GET /api/lists
+    BE-->>FE: 200 リストとカード（JSON）
     FE-->>U: 入力画面を閉じ、ボードに反映する
     alt 保存に失敗した場合
         BE-->>FE: エラー（400 / 500）
@@ -121,3 +196,27 @@ sequenceDiagram
     end
 ```
 - 画面は、DBへの保存に成功してから更新する。保存に失敗したのに画面だけ変わる、という食い違いを起こさないためである
+- 保存に成功したら一覧を取り直して表示する。移動や削除のときに、ほかのカードの並び順（`position`）も変わるため、DBの状態をそのまま画面に映すほうが確実である
+
+### 6.3 並べ替えボタン（F-07）
+```mermaid
+sequenceDiagram
+    actor U as 利用者
+    participant FE as フロントエンド<br>（React）
+    participant BE as バックエンド<br>（Spring Boot）
+    participant DB as DB<br>（PostgreSQL）
+
+    U->>FE: リストの「優先度順」を押す
+    FE->>FE: そのリストのカードを優先度順に並べた<br>カードIDの一覧を作る
+    FE->>BE: PUT /api/lists/{id}/card-order（カードIDの一覧）
+    BE->>BE: そのリストのカードと過不足がないか確かめる
+    BE->>DB: UPDATE（各カードの position）<br>1つのトランザクションで行う
+    BE-->>FE: 204
+    FE->>BE: GET /api/lists
+    BE-->>FE: 200 リストとカード（JSON）
+    FE-->>U: 並べ替えた順で表示する
+    alt 保存に失敗した場合
+        FE-->>U: M-03 を表示し、元の並び順のままにする
+    end
+```
+- 並べる順番はフロントエンドで決め、バックエンドはその順番を保存するだけにする。並べ方のルールを1か所（フロントエンド）にまとめるためである
