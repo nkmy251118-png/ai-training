@@ -1,0 +1,13 @@
+# DB の接続情報（パスワードを含むため Git に含めない）
+.env
+
+# ビルドでできるファイル（Gradle）
+backend/build/
+.gradle/
+
+# macOS が作るファイル
+.DS_Store
+
+# エディタ・IDE の設定
+.idea/
+.vscode/

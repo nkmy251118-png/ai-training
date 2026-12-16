@@ -5,6 +5,59 @@ Trello風のシンプルなタスク管理アプリです。
 
 > **プロトタイプ（画面イメージの認識合わせ用）**：`prototype/index.html` を Chrome で開くと、[画面設計](docs/03_screen-design.md) どおりのモックを触れます。データはダミーで、リロードすると元に戻ります。URL の末尾に `?error=load` または `?error=save` を付けると、エラーメッセージ（M-04 / M-03）の表示を確認できます。
 
+> **第2版を開発中です**：フロントエンド（React）・バックエンド（Java + Spring Boot）・DB（PostgreSQL）の構成に作り替えています（[システム構成](docs/06_architecture.md)）。下の「バックエンドの開発環境」以外の節は、第1版（`index.html`）の説明です。
+
+## バックエンドの開発環境
+macOS（Apple Silicon）での手順です。
+
+### 必要なもの
+| 道具 | バージョン | 入れ方 |
+|---|---|---|
+| Homebrew | 最新 | [brew.sh](https://brew.sh/) の手順どおり |
+| Java | 25（LTS） | `brew install openjdk@25` |
+| PostgreSQL | 18 | `brew install postgresql@18` |
+
+Gradle はインストール不要です（`backend/gradlew` を使うと、Gradle 9.3.1 が自動でダウンロードされます）。Spring Boot は 4.2 を使っています（`backend/build.gradle`）。設定ファイルは `backend/src/main/resources/application.yml` です。
+
+PostgreSQL は、最新版（19）ではなく、Flyway が動作を検証済みの 18 を使います（[システム構成](docs/06_architecture.md)の「技術スタック」）。
+
+### はじめの準備（1回だけ）
+1. Java にパスを通す（`~/.zprofile` に追記し、ターミナルを開き直す）
+   ```
+   export JAVA_HOME="/opt/homebrew/opt/openjdk@25"
+   export PATH="$JAVA_HOME/bin:$PATH"
+   ```
+2. PostgreSQL を起動する（パソコンを起動したときにも自動で立ち上がる）
+   ```
+   brew services start postgresql@18
+   ```
+3. アプリ専用の DB ユーザーと DB を作る（`<パスワード>` は自分で決める）
+   ```
+   psql -d postgres
+   CREATE ROLE taskboard_app LOGIN PASSWORD '<パスワード>';
+   CREATE DATABASE taskboard OWNER taskboard_app ENCODING 'UTF8';
+   REVOKE CONNECT ON DATABASE taskboard FROM PUBLIC;
+   GRANT CONNECT ON DATABASE taskboard TO taskboard_app;
+   \q
+   ```
+4. 接続情報のファイルを作る（`.env` は Git に含めません）
+   ```
+   cd backend
+   cp .env.example .env
+   ```
+   `.env` を開き、`DB_PASSWORD=` の後ろに 3. のパスワードを書く
+
+テーブルの作成と初期データ（リスト3件）の登録は、起動したときに Flyway が自動で行います（`backend/src/main/resources/db/migration/`）。
+
+### 起動・テスト
+`backend/` で実行します。
+
+| やりたいこと | コマンド |
+|---|---|
+| サーバーを起動する | `./gradlew bootRun`（`http://localhost:8080` で起動。止めるときは Ctrl + C） |
+| テストを実行する | `./gradlew test`（PostgreSQL が起動している必要があります） |
+| ビルドする | `./gradlew build`（テストも実行される。できたファイルは `build/libs/`） |
+
 ## 使い方
 
 ### 起動

@@ -70,11 +70,24 @@ flowchart LR
 | バックエンド | Bean Validation | バックエンドでの入力チェック |
 | バックエンド | Flyway | テーブルの作成と初期データの登録を、SQLファイルで管理する |
 | バックエンド | PostgreSQL JDBC ドライバ | Java から PostgreSQL に接続する |
-| バックエンド | Maven（Maven Wrapper） | ライブラリの管理とビルド。`./mvnw` で動くため、Maven のインストールは不要 |
+| バックエンド | Gradle（Gradle Wrapper） | ライブラリの管理とビルド。`./gradlew` で動くため、Gradle のインストールは不要。講師の開発環境に合わせる |
 | バックエンド | JUnit 5・MockMvc | APIのテスト（spring-boot-starter-test に含まれる） |
 | DB | PostgreSQL | データの保存。バックアップは `pg_dump` で取る |
 
-- バージョンは、実装を始めるときに最新の安定版（Java と Node.js は LTS 版）を確認して決め、README.md に書く。2026年12月時点の目安は Java 25、Spring Boot 4系
+- バージョンは、実装を始めるときに最新の安定版（Java と Node.js は LTS 版）を確認して決め、README.md に書く
+- PostgreSQL は、最新版ではなく、Flyway が動作を検証済みのバージョンのうち最も新しいものを使う。安定性と互換性を優先するためである（Flyway は、検証済みより新しいバージョンに接続すると、起動のたびに警告を出す）
+- 2026年12月時点で決めたバージョン
+
+  | 技術 | バージョン |
+  |---|---|
+  | Java | 25（LTS） |
+  | Spring Boot | 4.2 |
+  | Gradle | 9.3.1 |
+  | PostgreSQL | 18 |
+
+  - Java：LTS 版（8・11・17・21・25）のうち最新の 25 を使う。無償の更新が最も長く続く（Eclipse Temurin で 2033年9月まで）。最新の 27 は LTS ではなく、サポートが半年で終わるため使わない
+  - Spring Boot：LTS という区分がなく、新しいバージョンごとに無償サポートが約1年で終わる。そのため、サポート期限が最も遅い最新の 4.2 を使う（無償サポートは 2027年12月まで）。4.0 は 2026年12月末、3.5 は 2026年6月に無償サポートが終わる
+  - Gradle と設定ファイルの形式（`application.yml`）：講義の手順やコマンドをそのまま使えるよう、講師の開発環境に合わせる。Gradle 9.3.1 は Spring Boot 4.2 が対応する Gradle 9 系で、Java 25 でも動く
 - フロントエンドは、上の表以外のライブラリを使わない。APIの呼び出しは標準の `fetch`、ドラッグ&ドロップは HTML5 標準の機能、見た目は普通の CSS で作る。プロトタイプ（`prototype/`）の処理をそのまま持ち込めるようにするためである
 - DBの読み書きには JPA（Hibernate）を使わず、Spring JDBC でSQLを自分で書く。SQLによる登録・取得・更新・削除を学ぶという目的（[要件定義書](../REQUIREMENTS.md)の「1.1 背景・目的」）に合わせるためである
 - 今回使わないもの：Next.js、JPA / Hibernate、Lombok、Redux などの状態管理ライブラリ、axios、UI部品のライブラリ
@@ -82,7 +95,7 @@ flowchart LR
 ### 3.1 設定
 | 項目 | 方法 |
 |---|---|
-| DBの接続情報 | `backend/.env` に書き、`application.properties` の `spring.config.import=optional:file:.env[.properties]` で読み込む。`.env` はGitに含めず、ひな形として `.env.example` を用意する |
+| DBの接続情報 | `backend/.env` に書き、`application.yml` の `spring.config.import: optional:file:.env[.properties]` で読み込む。`.env` はGitに含めず、ひな形として `.env.example` を用意する |
 | 接続を受け付ける範囲 | `server.address=127.0.0.1` で、自分のパソコンからの接続だけを受け付ける |
 | 開発中の転送 | `frontend/vite.config.ts` で、`/api` へのアクセスを `http://localhost:8080` に転送する |
 
@@ -106,14 +119,16 @@ flowchart LR
 │   │   ├── repository/                  Repository（SQL）
 │   │   └── dto/                         リクエスト・レスポンスの形
 │   ├── src/main/resources/
-│   │   ├── application.properties       設定
+│   │   ├── application.yml              設定
 │   │   └── db/migration/                Flyway のSQL
 │   │       ├── V1__create_tables.sql    テーブルの作成
 │   │       └── V2__insert_lists.sql     初期データ（リスト3件）
 │   ├── src/test/java/                   テスト
 │   ├── .env.example                     DB接続情報のひな形
-│   ├── mvnw                             Maven Wrapper
-│   └── pom.xml                          使うライブラリの一覧
+│   ├── gradle/wrapper/                  Gradle Wrapper の設定（Gradle のバージョン）
+│   ├── gradlew                          Gradle Wrapper
+│   ├── settings.gradle                  プロジェクト名
+│   └── build.gradle                     使うライブラリの一覧・ビルドの設定
 ├── prototype/                           画面イメージの認識合わせに使ったモック
 ├── docs/                                設計資料
 │   ├── 01_functional-requirements.md    機能要件
@@ -129,7 +144,7 @@ flowchart LR
 
 ## 5. 起動の流れ（概要）
 ### 5.1 はじめの準備（1回だけ）
-1. Java（LTS版）、Node.js（LTS版）、PostgreSQL をインストールする
+1. Java（LTS版）、Node.js（LTS版）、PostgreSQL（Flyway が動作を検証済みのバージョン）をインストールする
 2. PostgreSQL を起動し、DBとDB接続用ユーザーを作る
 3. `backend/.env.example` をコピーして `backend/.env` を作り、接続情報を書く
 4. `frontend/` で `npm install` を実行し、ライブラリを入れる
@@ -138,11 +153,11 @@ flowchart LR
 
 ### 5.2 普段使うとき（完成版）
 1. `frontend/` で `npm run build` を実行し、できたファイルを Spring Boot から配信できる場所に置く（置き方は実装のときに決め、README.md に書く）
-2. `backend/` で `./mvnw spring-boot:run` を実行し、サーバーを起動する
+2. `backend/` で `./gradlew bootRun` を実行し、サーバーを起動する
 3. Chromeで `http://localhost:8080` を開く
 
 ### 5.3 開発中
-1. `backend/` で `./mvnw spring-boot:run` を実行する
+1. `backend/` で `./gradlew bootRun` を実行する
 2. `frontend/` で `npm run dev` を実行する
 3. Chromeで `http://localhost:5173` を開く
 
