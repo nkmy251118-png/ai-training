@@ -15,11 +15,13 @@ macOS（Apple Silicon）での手順です。
 |---|---|---|
 | Homebrew | 最新 | [brew.sh](https://brew.sh/) の手順どおり |
 | Java | 25（LTS） | `brew install openjdk@25` |
-| PostgreSQL | 18 | `brew install postgresql@18` |
+| Docker Desktop | 最新 | [公式サイト](https://www.docker.com/products/docker-desktop/) からインストールし、アプリを起動しておく |
 
 Gradle はインストール不要です（`backend/gradlew` を使うと、Gradle 9.3.1 が自動でダウンロードされます）。Spring Boot は 4.2 を使っています（`backend/build.gradle`）。設定ファイルは `backend/src/main/resources/application.yml` です。
 
-PostgreSQL は、最新版（19）ではなく、Flyway が動作を検証済みの 18 を使います（[システム構成](docs/06_architecture.md)の「技術スタック」）。
+PostgreSQL は Docker で動かします（プロジェクトのルートの `docker-compose.yml`）。講座の環境に合わせて 17 を使い、5432 番ポートで接続します（[システム構成](docs/06_architecture.md)の「技術スタック」）。
+
+> Homebrew 版の PostgreSQL（`postgresql@18` など）が動いていると、5432 番ポートがぶつかって Docker 側が起動できません。`brew services stop postgresql@18` で止めておいてください（止めるだけで、Homebrew 版のデータは消えません）。
 
 ### はじめの準備（1回だけ）
 1. Java にパスを通す（`~/.zprofile` に追記し、ターミナルを開き直す）
@@ -27,27 +29,30 @@ PostgreSQL は、最新版（19）ではなく、Flyway が動作を検証済み
    export JAVA_HOME="/opt/homebrew/opt/openjdk@25"
    export PATH="$JAVA_HOME/bin:$PATH"
    ```
-2. PostgreSQL を起動する（パソコンを起動したときにも自動で立ち上がる）
-   ```
-   brew services start postgresql@18
-   ```
-3. アプリ専用の DB ユーザーと DB を作る（`<パスワード>` は自分で決める）
-   ```
-   psql -d postgres
-   CREATE ROLE taskboard_app LOGIN PASSWORD '<パスワード>';
-   CREATE DATABASE taskboard OWNER taskboard_app ENCODING 'UTF8';
-   REVOKE CONNECT ON DATABASE taskboard FROM PUBLIC;
-   GRANT CONNECT ON DATABASE taskboard TO taskboard_app;
-   \q
-   ```
-4. 接続情報のファイルを作る（`.env` は Git に含めません）
+2. 接続情報のファイルを作る（`.env` は Git に含めません）
    ```
    cd backend
    cp .env.example .env
    ```
-   `.env` を開き、`DB_PASSWORD=` の後ろに 3. のパスワードを書く
+   `.env` を開き、`DB_PASSWORD=` の後ろに自分で決めたパスワードを書く
+3. PostgreSQL（Docker）を起動する（プロジェクトのルートで実行）
+   ```
+   cd ..
+   docker compose up -d
+   ```
+   初回の起動で、`backend/.env` の `DB_USERNAME` / `DB_PASSWORD` のユーザーと、DB `taskboard` が作られます。Docker Desktop が起動していれば、パソコンを再起動したあとも自動で立ち上がります。
 
-テーブルの作成と初期データ（リスト3件）の登録は、起動したときに Flyway が自動で行います（`backend/src/main/resources/db/migration/`）。
+テーブルの作成と初期データ（リスト3件）の登録は、バックエンドを起動したときに Flyway が自動で行います（`backend/src/main/resources/db/migration/`）。
+
+### DB（Docker）の操作
+プロジェクトのルート（`docker-compose.yml` があるフォルダ）で実行します。
+
+| やりたいこと | コマンド |
+|---|---|
+| DB を起動する | `docker compose up -d` |
+| DB を止める | `docker compose down`（データは残る） |
+| DB の中を見る | `docker compose exec db psql -U taskboard_app -d taskboard` |
+| データを全部消して作り直す | `docker compose down -v` → `docker compose up -d`（`backend/.env` のユーザー名・パスワードを変えたときも、この手順が必要） |
 
 ### 起動・テスト
 `backend/` で実行します。
@@ -55,7 +60,7 @@ PostgreSQL は、最新版（19）ではなく、Flyway が動作を検証済み
 | やりたいこと | コマンド |
 |---|---|
 | サーバーを起動する | `./gradlew bootRun`（`http://localhost:8080` で起動。止めるときは Ctrl + C） |
-| テストを実行する | `./gradlew test`（PostgreSQL が起動している必要があります） |
+| テストを実行する | `./gradlew test`（DB（Docker）が起動している必要があります） |
 | ビルドする | `./gradlew build`（テストも実行される。できたファイルは `build/libs/`） |
 
 ## 使い方

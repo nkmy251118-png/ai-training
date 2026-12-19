@@ -1,0 +1,48 @@
+# =====================================================================
+# 開発用の PostgreSQL（Docker）
+# プロジェクトのルート（このファイルがあるフォルダ）で次のコマンドを実行する
+#   起動: docker compose up -d
+#   停止: docker compose down          （データは残る）
+#   全削除: docker compose down -v     （データも消える。次の起動で Flyway が作り直す）
+#
+# ユーザー名・パスワードは backend/.env（DB_USERNAME / DB_PASSWORD）から読み込む。
+# Spring Boot も同じ .env を読むため、接続情報は backend/.env の1か所で管理できる。
+# =====================================================================
+name: taskboard
+
+services:
+  db:
+    # 講座の環境に合わせて 17 を使う（docs/06_architecture.md の「技術スタック」）
+    image: postgres:17
+    restart: unless-stopped
+    # backend/.env の値を、コンテナの中の環境変数として渡す
+    env_file: ./backend/.env
+    environment:
+      POSTGRES_DB: taskboard
+      # 文字コードを UTF-8 にする
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+      TZ: Asia/Tokyo
+    # PostgreSQL のイメージは POSTGRES_USER / POSTGRES_PASSWORD という名前でユーザーを作るため、
+    # .env の DB_USERNAME / DB_PASSWORD をその名前に入れ直してから起動する
+    entrypoint:
+      - sh
+      - -c
+      - |
+        : "$${DB_USERNAME:?backend/.env に DB_USERNAME を書いてください}"
+        : "$${DB_PASSWORD:?backend/.env に DB_PASSWORD を書いてください}"
+        export POSTGRES_USER="$$DB_USERNAME" POSTGRES_PASSWORD="$$DB_PASSWORD"
+        exec docker-entrypoint.sh postgres
+    ports:
+      # 自分のパソコンの中（127.0.0.1）からだけ接続できるようにする（非機能要件「接続できる範囲」）
+      - "127.0.0.1:5432:5432"
+    volumes:
+      # PostgreSQL 17 のイメージは /var/lib/postgresql/data にデータを置く
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${DB_USERNAME}\" -d taskboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

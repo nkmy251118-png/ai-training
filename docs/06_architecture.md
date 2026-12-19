@@ -75,7 +75,7 @@ flowchart LR
 | DB | PostgreSQL | データの保存。バックアップは `pg_dump` で取る |
 
 - バージョンは、実装を始めるときに最新の安定版（Java と Node.js は LTS 版）を確認して決め、README.md に書く
-- PostgreSQL は、最新版ではなく、Flyway が動作を検証済みのバージョンのうち最も新しいものを使う。安定性と互換性を優先するためである（Flyway は、検証済みより新しいバージョンに接続すると、起動のたびに警告を出す）
+- PostgreSQL は、講座の手順やコマンドをそのまま使えるよう、講座の環境に合わせたバージョンを使い、Docker で動かす。Flyway が動作を検証済みのバージョンであることも確認する（Flyway は、検証済みより新しいバージョンに接続すると、起動のたびに警告を出す）
 - 2026年12月時点で決めたバージョン
 
   | 技術 | バージョン |
@@ -83,7 +83,7 @@ flowchart LR
   | Java | 25（LTS） |
   | Spring Boot | 4.2 |
   | Gradle | 9.3.1 |
-  | PostgreSQL | 18 |
+  | PostgreSQL | 17（Docker イメージ `postgres:17`） |
 
   - Java：LTS 版（8・11・17・21・25）のうち最新の 25 を使う。無償の更新が最も長く続く（Eclipse Temurin で 2033年9月まで）。最新の 27 は LTS ではなく、サポートが半年で終わるため使わない
   - Spring Boot：LTS という区分がなく、新しいバージョンごとに無償サポートが約1年で終わる。そのため、サポート期限が最も遅い最新の 4.2 を使う（無償サポートは 2027年12月まで）。4.0 は 2026年12月末、3.5 は 2026年6月に無償サポートが終わる
@@ -96,6 +96,7 @@ flowchart LR
 | 項目 | 方法 |
 |---|---|
 | DBの接続情報 | `backend/.env` に書き、`application.yml` の `spring.config.import: optional:file:.env[.properties]` で読み込む。`.env` はGitに含めず、ひな形として `.env.example` を用意する |
+| 開発用のDB | プロジェクトのルートの `docker-compose.yml` で PostgreSQL を Docker で動かす（配置は講座に合わせる）。ユーザー名・パスワードは `env_file` で `backend/.env` から読み込み、接続情報を1か所で管理する。パソコン側は `127.0.0.1` の 5432 番ポートで公開する（Homebrew 版などの PostgreSQL は止めておく） |
 | 接続を受け付ける範囲 | `server.address=127.0.0.1` で、自分のパソコンからの接続だけを受け付ける |
 | 開発中の転送 | `frontend/vite.config.ts` で、`/api` へのアクセスを `http://localhost:8080` に転送する |
 
@@ -137,6 +138,7 @@ flowchart LR
 │   ├── 04_database-design.md            DB設計
 │   ├── 05_api-design.md                 API設計
 │   └── 06_architecture.md               システム構成・技術スタック（本書）
+├── docker-compose.yml                   開発用の PostgreSQL（Docker）
 ├── .gitignore                           Gitに含めないファイルの一覧
 ├── README.md                            アプリの説明・起動方法・バックアップ手順
 └── REQUIREMENTS.md                      要件定義書
@@ -144,9 +146,9 @@ flowchart LR
 
 ## 5. 起動の流れ（概要）
 ### 5.1 はじめの準備（1回だけ）
-1. Java（LTS版）、Node.js（LTS版）、PostgreSQL（Flyway が動作を検証済みのバージョン）をインストールする
-2. PostgreSQL を起動し、DBとDB接続用ユーザーを作る
-3. `backend/.env.example` をコピーして `backend/.env` を作り、接続情報を書く
+1. Java（LTS版）、Node.js（LTS版）、Docker Desktop をインストールする
+2. `backend/.env.example` をコピーして `backend/.env` を作り、接続情報を書く
+3. プロジェクトのルートで `docker compose up -d` を実行し、PostgreSQL を起動する。DBとDB接続用ユーザーは、初回の起動で自動で作られる
 4. `frontend/` で `npm install` を実行し、ライブラリを入れる
 
 テーブルの作成と初期データの登録は、Spring Boot の起動時に Flyway が自動で行う。
