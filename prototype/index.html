@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>タスクボード（プロトタイプ）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ① ヘッダー -->
+  <header class="header">
+    <h1>タスクボード</h1>
+    <span class="mock-badge">プロトタイプ</span>
+  </header>
+
+  <!-- M-03 / M-04 を表示する場所（画面上部） -->
+  <div id="message-bar" class="message-bar" role="alert" hidden></div>
+
+  <!-- ② リスト（script.js がデータから作る） -->
+  <main id="board" class="board"></main>
+
+  <!-- カード入力画面（ボード画面の上に重ねて表示） -->
+  <dialog id="card-dialog" class="dialog">
+    <form id="card-form" novalidate>
+      <!-- ① 見出し -->
+      <h2 id="dialog-title">カードを追加</h2>
+
+      <!-- ② タイトル -->
+      <div class="field">
+        <label for="input-title">タイトル <span class="required">必須</span></label>
+        <input type="text" id="input-title" maxlength="100" autocomplete="off">
+        <p id="title-error" class="field-error" hidden></p>
+      </div>
+
+      <!-- ③ 説明文 -->
+      <div class="field">
+        <label for="input-description">説明文</label>
+        <textarea id="input-description" rows="4" maxlength="1000"></textarea>
+        <p id="description-error" class="field-error" hidden></p>
+      </div>
+
+      <div class="row">
+        <!-- ④ 優先度 -->
+        <div class="field">
+          <label for="input-priority">優先度</label>
+          <select id="input-priority">
+            <option value="">なし</option>
+            <option value="high">高</option>
+            <option value="medium">中</option>
+            <option value="low">低</option>
+          </select>
+        </div>
+
+        <!-- ⑤ 期限 -->
+        <div class="field">
+          <label for="input-due">期限</label>
+          <input type="date" id="input-due">
+        </div>
+      </div>
+
+      <!-- M-03（保存・削除の失敗）を入力画面の中にも表示する -->
+      <p id="dialog-error" class="dialog-error" role="alert" hidden></p>
+
+      <div class="buttons">
+        <!-- ⑥ 削除（編集のときだけ表示） -->
+        <button type="button" id="delete-button" class="button danger">削除</button>
+        <span class="spacer"></span>
+        <!-- ⑦ キャンセル -->
+        <button type="button" id="cancel-button" class="button">キャンセル</button>
+        <!-- ⑧ 保存 -->
+        <button type="submit" id="save-button" class="button primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
