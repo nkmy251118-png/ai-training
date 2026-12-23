@@ -1,0 +1,25 @@
+/* 見た目（prototype/style.css をもとにしている） */
+
+/* ===== 全体 ===== */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  background: #eef1f5;
+  color: #1f2933;
+}
+
+/* ===== ① ヘッダー ===== */
+.header {
+  padding: 12px 24px;
+  background: #2f5d8a;
+  color: #fff;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 20px;
+}
