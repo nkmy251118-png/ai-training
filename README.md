@@ -5,7 +5,7 @@ Trello風のシンプルなタスク管理アプリです。
 
 > **プロトタイプ（画面イメージの認識合わせ用）**：`prototype/index.html` を Chrome で開くと、[画面設計](docs/03_screen-design.md) どおりのモックを触れます。データはダミーで、リロードすると元に戻ります。URL の末尾に `?error=load` または `?error=save` を付けると、エラーメッセージ（M-04 / M-03）の表示を確認できます。
 
-> **第2版を開発中です**：フロントエンド（React）・バックエンド（Java + Spring Boot）・DB（PostgreSQL）の構成に作り替えています（[システム構成](docs/06_architecture.md)）。下の「バックエンドの開発環境」以外の節は、第1版（`index.html`）の説明です。
+> **第2版を開発中です**：フロントエンド（React）・バックエンド（Java + Spring Boot）・DB（PostgreSQL）の構成に作り替えています（[システム構成](docs/06_architecture.md)）。今は、DB のタスクをボード画面に表示するところまでできています（追加・編集・削除・移動はこれから）。「バックエンドの開発環境」と「フロントエンドの開発環境」以外の節は、第1版（`index.html`）の説明です。
 
 ## バックエンドの開発環境
 macOS（Apple Silicon）での手順です。
@@ -74,6 +74,31 @@ PostgreSQL は Docker で動かします（プロジェクトのルートの `do
 | タスクをすべて取得する | `curl http://localhost:8080/api/tasks` |
 | タスクを1件取得する | `curl http://localhost:8080/api/tasks/1`（ないときは 404） |
 | ステータスを指定して取得する | `curl http://localhost:8080/api/tasks/status/todo`（`todo` / `in_progress` / `done`。それ以外は 400） |
+
+## フロントエンドの開発環境
+React・TypeScript・Vite を使います。バージョンは `frontend/package.json` を見てください。
+
+### はじめの準備（1回だけ）
+1. Node.js 26（LTS）を入れる
+   ```
+   brew install node
+   ```
+   `node -v` で `v26` から始まる番号が出れば使えます。
+2. ライブラリを入れる
+   ```
+   cd frontend
+   npm install
+   ```
+
+### 起動・ビルド
+先に「バックエンドの開発環境」の手順で、DB とサーバー（開発用）を起動しておきます。そのあと、別のターミナルを開き、`frontend/` で実行します。
+
+| やりたいこと | コマンド |
+|---|---|
+| 画面を起動する | `npm run dev`（Chrome で `http://localhost:5173` を開く。止めるときは Ctrl + C） |
+| ビルドする | `npm run build`（型のチェックも行う。できたファイルは `dist/`） |
+
+「データを読み込めませんでした」と出たときは、バックエンドが起動しているか確認し、画面を再読み込みしてください。
 
 ## 使い方
 
