@@ -12,7 +12,7 @@
 | A-03 | カードを編集・移動 | PATCH | `/api/cards/{id}` | F-03、F-05 |
 | A-04 | カードを削除 | DELETE | `/api/cards/{id}` | F-04 |
 | A-05 | リスト内のカードの並び順をまとめて保存 | PUT | `/api/lists/{id}/card-order` | F-07 |
-| A-06 | タスクの一覧を取得 | GET | `/api/tasks` | －（学習用） |
+| A-06 | タスクの一覧を取得 | GET | `/api/tasks` | F-01（今のボード画面で使用） |
 | A-07 | タスクを1件取得 | GET | `/api/tasks/{id}` | －（学習用） |
 | A-08 | ステータスを指定してタスクを取得 | GET | `/api/tasks/status/{status}` | －（学習用） |
 
@@ -105,7 +105,7 @@
 - レスポンス（204）：なし
 
 ### A-06〜A-08 タスクの読み取り（学習用）
-学習のため、講座の構成（Spring Data JPA の Entity・Repository、Service、Controller）に合わせて作った読み取り API。`tasks` テーブル（[DB設計](04_database-design.md)の「2.4 tasks」）を読む。画面（第2版のボード）からはまだ使わない。
+学習のため、講座の構成（Spring Data JPA の Entity・Repository、Service、Controller）に合わせて作った読み取り API。`tasks` テーブル（[DB設計](04_database-design.md)の「2.4 tasks」）を読む。A-01 ができるまでの間、ボード画面は A-06 で全件を取得し、`status` ごとに3つのリストへ分けて表示する。A-07・A-08 は画面からはまだ使わない。
 
 タスク1件の形（JSON）
 ```json

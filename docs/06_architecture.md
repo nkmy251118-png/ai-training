@@ -85,6 +85,10 @@ flowchart LR
   | Spring Boot | 4.2 |
   | Gradle | 9.3.1 |
   | PostgreSQL | 17（Docker イメージ `postgres:17`） |
+  | Node.js | 26（LTS） |
+  | React | 19.3 |
+  | TypeScript | 7.1 |
+  | Vite | 8.4 |
 
   - Java：LTS 版（8・11・17・21・25）のうち最新の 25 を使う。無償の更新が最も長く続く（Eclipse Temurin で 2033年9月まで）。最新の 27 は LTS ではなく、サポートが半年で終わるため使わない
   - Spring Boot：LTS という区分がなく、新しいバージョンごとに無償サポートが約1年で終わる。そのため、サポート期限が最も遅い最新の 4.2 を使う（無償サポートは 2027年12月まで）。4.0 は 2026年12月末、3.5 は 2026年6月に無償サポートが終わる
@@ -102,7 +106,7 @@ flowchart LR
 | 開発用のテストデータ | dev プロファイル（`application-dev.yml`）のときだけ、`spring.sql.init.mode: always` と `spring.sql.init.data-locations: classpath:db/dev/data.sql` で、起動のたびに tasks のテストデータを入れ直す。dev 以外では、Spring Boot の既定値（`mode: embedded`）により PostgreSQL に SQL ファイルは流れない。ファイルは既定の場所（`classpath:data.sql`）に置かず、誤って拾われないようにする |
 | 起動の順番 | Flyway → data.sql（dev のみ）→ Hibernate（validate）。Spring Boot は Flyway と data.sql の順番を保証せず、`spring.jpa.defer-datasource-initialization` は Flyway と併用すると循環依存で起動できない。そこで dev のときだけ、`config/DevDataInitializationConfig` で「data.sql は Flyway の完了を待つ」依存関係を足す |
 | 接続を受け付ける範囲 | `server.address=127.0.0.1` で、自分のパソコンからの接続だけを受け付ける |
-| 開発中の転送 | `frontend/vite.config.ts` で、`/api` へのアクセスを `http://localhost:8080` に転送する |
+| 開発中の転送 | `frontend/vite.config.ts` で、`/api` へのアクセスを `http://127.0.0.1:8080` に転送する（バックエンドは 127.0.0.1 だけで待ち受けるため、`localhost` とは書かない） |
 
 ## 4. ファイル構成
 ```
@@ -179,6 +183,8 @@ flowchart LR
 APIの詳細は [API設計](05_api-design.md)、メッセージ（M-xx）は [画面設計](03_screen-design.md) を参照。
 
 ### 6.1 起動時（F-01）
+> A-01（`GET /api/lists`）ができるまでの間は、代わりに `GET /api/tasks`（A-06）を呼び、フロントエンドで `status` ごとに分けて表示する。
+
 ```mermaid
 sequenceDiagram
     actor U as 利用者
