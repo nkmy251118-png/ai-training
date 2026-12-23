@@ -59,9 +59,21 @@ PostgreSQL は Docker で動かします（プロジェクトのルートの `do
 
 | やりたいこと | コマンド |
 |---|---|
-| サーバーを起動する | `./gradlew bootRun`（`http://localhost:8080` で起動。止めるときは Ctrl + C） |
+| サーバーを起動する（開発用） | `./gradlew bootRun --args='--spring.profiles.active=dev'`（`http://localhost:8080` で起動。止めるときは Ctrl + C） |
+| サーバーを起動する（テストデータなし） | `./gradlew bootRun` |
 | テストを実行する | `./gradlew test`（DB（Docker）が起動している必要があります） |
 | ビルドする | `./gradlew build`（テストも実行される。できたファイルは `build/libs/`） |
+
+開発用（dev プロファイル）で起動すると、起動のたびに tasks テーブルがテストデータ8件の状態に戻ります（`backend/src/main/resources/db/dev/data.sql`）。dev を付けずに起動したときや、テストを実行したときは、テストデータは入りません。
+
+### API を試す
+開発用でサーバーを起動したあと、別のターミナルで実行します。
+
+| やりたいこと | コマンド |
+|---|---|
+| タスクをすべて取得する | `curl http://localhost:8080/api/tasks` |
+| タスクを1件取得する | `curl http://localhost:8080/api/tasks/1`（ないときは 404） |
+| ステータスを指定して取得する | `curl http://localhost:8080/api/tasks/status/todo`（`todo` / `in_progress` / `done`。それ以外は 400） |
 
 ## 使い方
 

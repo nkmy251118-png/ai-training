@@ -66,7 +66,8 @@ flowchart LR
 | フロントエンド | Node.js（LTS版）・npm | Vite を動かすためだけに使う。アプリの実行には使わない |
 | バックエンド | Java（LTS版） | バックエンドのプログラミング言語 |
 | バックエンド | Spring Boot（Spring Web） | APIとファイルの配信 |
-| バックエンド | Spring JDBC（JdbcClient） | SQLを書いてDBを読み書きする |
+| バックエンド | Spring JDBC（JdbcClient） | SQLを書いてDBを読み書きする（リスト・カード） |
+| バックエンド | Spring Data JPA（Hibernate） | タスク（tasks）の読み取り。学習のため講座の構成に合わせる |
 | バックエンド | Bean Validation | バックエンドでの入力チェック |
 | バックエンド | Flyway | テーブルの作成と初期データの登録を、SQLファイルで管理する |
 | バックエンド | PostgreSQL JDBC ドライバ | Java から PostgreSQL に接続する |
@@ -89,14 +90,17 @@ flowchart LR
   - Spring Boot：LTS という区分がなく、新しいバージョンごとに無償サポートが約1年で終わる。そのため、サポート期限が最も遅い最新の 4.2 を使う（無償サポートは 2027年12月まで）。4.0 は 2026年12月末、3.5 は 2026年6月に無償サポートが終わる
   - Gradle と設定ファイルの形式（`application.yml`）：講義の手順やコマンドをそのまま使えるよう、講師の開発環境に合わせる。Gradle 9.3.1 は Spring Boot 4.2 が対応する Gradle 9 系で、Java 25 でも動く
 - フロントエンドは、上の表以外のライブラリを使わない。APIの呼び出しは標準の `fetch`、ドラッグ&ドロップは HTML5 標準の機能、見た目は普通の CSS で作る。プロトタイプ（`prototype/`）の処理をそのまま持ち込めるようにするためである
-- DBの読み書きには JPA（Hibernate）を使わず、Spring JDBC でSQLを自分で書く。SQLによる登録・取得・更新・削除を学ぶという目的（[要件定義書](../REQUIREMENTS.md)の「1.1 背景・目的」）に合わせるためである
-- 今回使わないもの：Next.js、JPA / Hibernate、Lombok、Redux などの状態管理ライブラリ、axios、UI部品のライブラリ
+- リスト・カード（lists / cards）の読み書きには JPA を使わず、Spring JDBC でSQLを自分で書く。SQLによる登録・取得・更新・削除を学ぶという目的（[要件定義書](../REQUIREMENTS.md)の「1.1 背景・目的」）に合わせるためである
+- タスク（tasks）の読み取り API（[API設計](05_api-design.md)の A-06〜A-08）は、学習のため講座の構成に合わせて Spring Data JPA（Entity・Repository）を使う。テーブルは Flyway が作り、Hibernate は `ddl-auto: validate` で Entity とテーブルの形が合っているかを起動時に確かめるだけにする（Hibernate にもテーブルを作らせると、Flyway の履歴と実際のDBが食い違うため）
+- 今回使わないもの：Next.js、Lombok、Redux などの状態管理ライブラリ、axios、UI部品のライブラリ
 
 ### 3.1 設定
 | 項目 | 方法 |
 |---|---|
 | DBの接続情報 | `backend/.env` に書き、`application.yml` の `spring.config.import: optional:file:.env[.properties]` で読み込む。`.env` はGitに含めず、ひな形として `.env.example` を用意する |
 | 開発用のDB | プロジェクトのルートの `docker-compose.yml` で PostgreSQL を Docker で動かす（配置は講座に合わせる）。ユーザー名・パスワードは `env_file` で `backend/.env` から読み込み、接続情報を1か所で管理する。パソコン側は `127.0.0.1` の 5432 番ポートで公開する（Homebrew 版などの PostgreSQL は止めておく） |
+| 開発用のテストデータ | dev プロファイル（`application-dev.yml`）のときだけ、`spring.sql.init.mode: always` と `spring.sql.init.data-locations: classpath:db/dev/data.sql` で、起動のたびに tasks のテストデータを入れ直す。dev 以外では、Spring Boot の既定値（`mode: embedded`）により PostgreSQL に SQL ファイルは流れない。ファイルは既定の場所（`classpath:data.sql`）に置かず、誤って拾われないようにする |
+| 起動の順番 | Flyway → data.sql（dev のみ）→ Hibernate（validate）。Spring Boot は Flyway と data.sql の順番を保証せず、`spring.jpa.defer-datasource-initialization` は Flyway と併用すると循環依存で起動できない。そこで dev のときだけ、`config/DevDataInitializationConfig` で「data.sql は Flyway の完了を待つ」依存関係を足す |
 | 接続を受け付ける範囲 | `server.address=127.0.0.1` で、自分のパソコンからの接続だけを受け付ける |
 | 開発中の転送 | `frontend/vite.config.ts` で、`/api` へのアクセスを `http://localhost:8080` に転送する |
 
@@ -117,13 +121,19 @@ flowchart LR
 │   ├── src/main/java/.../taskboard/
 │   │   ├── controller/                  Controller（APIの受け付け）
 │   │   ├── service/                     Service（処理の手順）
-│   │   ├── repository/                  Repository（SQL）
+│   │   ├── repository/                  Repository（SQL・JPA）
+│   │   ├── entity/                      Entity（JPA で読み書きするテーブルの形。tasks）
+│   │   ├── config/                      設定クラス（dev のテストデータを Flyway の後に流す）
 │   │   └── dto/                         リクエスト・レスポンスの形
 │   ├── src/main/resources/
 │   │   ├── application.yml              設定
-│   │   └── db/migration/                Flyway のSQL
-│   │       ├── V1__create_tables.sql    テーブルの作成
-│   │       └── V2__insert_lists.sql     初期データ（リスト3件）
+│   │   ├── application-dev.yml          開発用の設定（dev プロファイル。テストデータの投入）
+│   │   └── db/
+│   │       ├── migration/               Flyway のSQL
+│   │       │   ├── V1__create_tables.sql    テーブルの作成
+│   │       │   ├── V2__insert_lists.sql     初期データ（リスト3件）
+│   │       │   └── V3__create_tasks.sql     tasks テーブルの作成
+│   │       └── dev/data.sql             開発用のテストデータ（tasks。dev のときだけ流す）
 │   ├── src/test/java/                   テスト
 │   ├── .env.example                     DB接続情報のひな形
 │   ├── gradle/wrapper/                  Gradle Wrapper の設定（Gradle のバージョン）
@@ -159,7 +169,7 @@ flowchart LR
 3. Chromeで `http://localhost:8080` を開く
 
 ### 5.3 開発中
-1. `backend/` で `./gradlew bootRun` を実行する
+1. `backend/` で `./gradlew bootRun --args='--spring.profiles.active=dev'` を実行する（dev プロファイル。tasks のテストデータが入る）
 2. `frontend/` で `npm run dev` を実行する
 3. Chromeで `http://localhost:5173` を開く
 
