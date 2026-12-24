@@ -51,3 +51,25 @@
 ### 仕組みによる強制
 - Claude Code：`.claude/settings.json` のフック（`.claude/hooks/git_guard.py`）が、main の上でのコミット・プッシュ、main へのプッシュ、ルールに合わない名前のブランチ作成を止める
 - GitHub：main はブランチ保護で守られている（PR 必須、強制プッシュ・削除の禁止、管理者も例外なし）
+
+## 開発サーバーのポート（厳守）
+
+サーバーは、必ず次のポートで起動する。一時的にでも、別のポートでは起動しない（画面から API への転送先が決まっていて、正しく動かなくなるため）。
+
+| サーバー | ポート |
+|---|---|
+| バックエンド（Spring Boot） | 8080 |
+| フロントエンド（Vite） | 5173 |
+
+- サーバーを起動・再起動するときは、`start-servers` スキル（`.claude/skills/start-servers/`）の手順に従う
+- ポートが使われていたら、使っているプロセスを止めてから、指定のポートで起動する。8080 と 5173 については、毎回の確認なしで止めてよい。止めたものはユーザーに報告する
+  ```
+  bash .claude/skills/start-servers/scripts/free_ports.sh 8080 5173
+  ```
+- Docker のコンテナが使っているときは、そのコンテナだけを止める。Docker 本体は止めない
+- ポートを空けられないときは、別のポートで起動せず、理由をユーザーに伝える
+- 設定ファイル（`application.yml`、`vite.config.ts`）のポート番号と `strictPort: true` は変えない
+
+### 仕組みによる強制
+- Claude Code：`.claude/settings.json` のフック（`.claude/hooks/port_guard.py`）が、別のポートを指定した起動と、ポートが使われたままの起動を止める
+- Vite：`strictPort: true` により、5173 番が使われているときは別のポートに変えずにエラーで止まる

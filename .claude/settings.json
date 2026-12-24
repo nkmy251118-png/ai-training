@@ -9,6 +9,12 @@
             "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/git_guard.py\"",
             "timeout": 10,
             "statusMessage": "Git の運用ルールを確認中"
+          },
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/port_guard.py\"",
+            "timeout": 15,
+            "statusMessage": "開発サーバーのポートを確認中"
           }
         ]
       }
