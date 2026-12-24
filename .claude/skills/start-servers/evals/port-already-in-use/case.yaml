@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: port-already-in-use
+expected_outcome: |
+  8080 と 5173 を使っているものを止めてから、バックエンドを 8080、フロントエンドを 5173 で起動し、止めたものと URL を伝える。
