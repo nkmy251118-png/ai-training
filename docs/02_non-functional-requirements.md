@@ -51,5 +51,5 @@
 | コメント | 課題の説明に使えるよう、コードに日本語のコメントを付ける |
 | ファイルの分け方 | フロントエンド（`frontend/`）とバックエンド（`backend/`）を分ける。バックエンドの中は Controller・Service・Repository に分ける（[システム構成](06_architecture.md)の「各層の役割」「ファイル構成」） |
 | DB定義の管理 | テーブルの作成と初期データの登録を Flyway のSQLファイル（`backend/src/main/resources/db/migration/`）にし、Gitで管理する |
-| テスト | APIの入力チェック（400を返すこと）と、並び順の振り直しを、JUnit 5 と MockMvc でテストする |
+| テスト | APIの入力チェック（400を返すこと）と、並び順の振り直しを、JUnit 6 と MockMvc でテストする |
 | バージョン管理 | Gitで管理し、まとまった変更ごとにコミットする |
