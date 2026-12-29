@@ -72,23 +72,39 @@ flowchart LR
 | バックエンド | Flyway | テーブルの作成と初期データの登録を、SQLファイルで管理する |
 | バックエンド | PostgreSQL JDBC ドライバ | Java から PostgreSQL に接続する |
 | バックエンド | Gradle（Gradle Wrapper） | ライブラリの管理とビルド。`./gradlew` で動くため、Gradle のインストールは不要。講師の開発環境に合わせる |
-| バックエンド | JUnit 5・MockMvc | APIのテスト（spring-boot-starter-test に含まれる） |
+| バックエンド | JUnit 6・MockMvc | APIのテスト（Spring Boot のテスト用スターターに含まれる） |
 | DB | PostgreSQL | データの保存。バックアップは `pg_dump` で取る |
 
-- バージョンは、実装を始めるときに最新の安定版（Java と Node.js は LTS 版）を確認して決め、README.md に書く
+- バージョンは、実装を始めるときに最新の安定版（Java と Node.js は LTS 版）を確認して決め、下の表に書く。README.md には主なものだけを書く
 - PostgreSQL は、講座の手順やコマンドをそのまま使えるよう、講座の環境に合わせたバージョンを使い、Docker で動かす。Flyway が動作を検証済みのバージョンであることも確認する（Flyway は、検証済みより新しいバージョンに接続すると、起動のたびに警告を出す）
-- 2026年12月時点で決めたバージョン
+- 決めたバージョンと、実際に使っているバージョン（2026年12月29日に確認）
 
-  | 技術 | バージョン |
-  |---|---|
-  | Java | 25（LTS） |
-  | Spring Boot | 4.2 |
-  | Gradle | 9.3.1 |
-  | PostgreSQL | 17（Docker イメージ `postgres:17`） |
-  | Node.js | 26（LTS） |
-  | React | 19.3 |
-  | TypeScript | 7.1 |
-  | Vite | 8.4 |
+  | 層 | 技術 | 決めたバージョン | 実際のバージョン | 決めている場所 |
+  |---|---|---|---|---|
+  | フロントエンド | Node.js | 26（LTS） | 26.15.1 | パソコンに入れたもの（Homebrew） |
+  | フロントエンド | npm | Node.js に付属 | 11.21.3 | Node.js に付属 |
+  | フロントエンド | React（react・react-dom） | 19.3 | 19.3.1 | `frontend/package.json` |
+  | フロントエンド | TypeScript | 7.1 | 7.1.2 | `frontend/package.json` |
+  | フロントエンド | Vite | 8.4 | 8.4.5 | `frontend/package.json` |
+  | フロントエンド | @vitejs/plugin-react（Vite で React を使うためのプラグイン） | 6 | 6.4.0 | `frontend/package.json` |
+  | バックエンド | Java（OpenJDK） | 25（LTS） | 25.0.5.1 | `backend/build.gradle`（25 を指定） |
+  | バックエンド | Gradle | 9.3.1 | 9.3.1 | `backend/gradle/wrapper/gradle-wrapper.properties` |
+  | バックエンド | Spring Boot | 4.2 | 4.2.0 | `backend/build.gradle` |
+  | バックエンド | Spring Framework（Spring Web・Spring JDBC） | Spring Boot に合わせる | 7.1.0 | Spring Boot |
+  | バックエンド | Spring Data JPA | Spring Boot に合わせる | 4.2.0 | Spring Boot |
+  | バックエンド | Hibernate ORM | Spring Boot に合わせる | 7.4.15 | Spring Boot |
+  | バックエンド | Hibernate Validator（Bean Validation） | Spring Boot に合わせる | 9.1.6 | Spring Boot |
+  | バックエンド | Flyway | Spring Boot に合わせる | 12.11.0 | Spring Boot |
+  | バックエンド | PostgreSQL JDBC ドライバ | Spring Boot に合わせる | 42.7.14 | Spring Boot |
+  | バックエンド | JUnit | Spring Boot に合わせる | 6.1.3 | Spring Boot |
+  | DB | PostgreSQL | 17 | 17.12 | `docker-compose.yml`（イメージ `postgres:17`） |
+
+  - 「決めている場所」が Spring Boot のものは、`build.gradle` にバージョンを書かず、Spring Boot 4.2.0 が動作を確認した組み合わせをそのまま使う
+  - フロントエンドのライブラリは、`frontend/package-lock.json` に実際のバージョンが記録される。同じバージョンを入れ直すときは `npm ci` を使う
+  - 実際のバージョンは次のコマンドで確認できる
+    - フロントエンド：`frontend/` で `npm ls --depth=0`、`node -v`
+    - バックエンド：`backend/` で `./gradlew dependencies --configuration testRuntimeClasspath`、`java -version`
+    - DB：`docker compose exec db psql -U taskboard_app -d taskboard -c 'select version()'`
 
   - Java：LTS 版（8・11・17・21・25）のうち最新の 25 を使う。無償の更新が最も長く続く（Eclipse Temurin で 2033年9月まで）。最新の 27 は LTS ではなく、サポートが半年で終わるため使わない
   - Spring Boot：LTS という区分がなく、新しいバージョンごとに無償サポートが約1年で終わる。そのため、サポート期限が最も遅い最新の 4.2 を使う（無償サポートは 2027年12月まで）。4.0 は 2026年12月末、3.5 は 2026年6月に無償サポートが終わる
@@ -154,7 +170,7 @@ flowchart LR
 │   └── 06_architecture.md               システム構成・技術スタック（本書）
 ├── docker-compose.yml                   開発用の PostgreSQL（Docker）
 ├── .gitignore                           Gitに含めないファイルの一覧
-├── README.md                            アプリの説明・起動方法・バックアップ手順
+├── README.md                            アプリの説明・実装状況・環境構築・起動方法（バックアップ手順は未対応）
 └── REQUIREMENTS.md                      要件定義書
 ```
 
