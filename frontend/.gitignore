@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Vite のキャッシュ（通常は node_modules/.vite だが、package.json が見つからないとここに作られる）
+.vite
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
